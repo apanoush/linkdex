@@ -25,7 +25,7 @@ database = "$VAR/symlink_database/symlinks.db"        # sqlite file to use
 patterns = [".venv", "target", "node_modules"]        # gitignore-style patterns
 ```
 
-`$VAR` expressions are expanded in both paths. `~` is not expanded in config files (it is expanded in `linkdex find` targets). See [docs/config.md](docs/config.md) for all keys, defaults and skip-pattern semantics.
+`$VAR` expressions are expanded in both paths. `~` is not expanded in config files (it is expanded in `linkdex find` targets). The `database` path is user-chosen; the example keeps the existing `symlink_database` directory name, which is independent of the `linkdex` binary name. See [docs/config.md](docs/config.md) for all keys, defaults and skip-pattern semantics.
 
 ## Usage
 
