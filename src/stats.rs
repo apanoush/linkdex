@@ -95,7 +95,7 @@ pub const DEFAULT_DEPTH: usize = 2;
 
 /// Everything the UI shows, computed once per refresh.
 ///
-/// `Serialize` is derived so `lndb stats --json` and future consumers come for
+/// `Serialize` is derived so `linkdex stats --json` and future consumers come for
 /// free. Keep formatting (units, dates, padding) out of this struct.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Stats {

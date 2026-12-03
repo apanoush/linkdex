@@ -16,7 +16,7 @@ a target that is itself a symlink has its own row.
 Compute chains in a pure library module over the rows returned by
 `Database::all` (`src/chain.rs`). A row participates when its `target` equals
 another row's `path`. Follow those edges in Rust with a visited set, report the
-terminal path, and surface the result through `lndb chains [--json]` only. No
+terminal path, and surface the result through `linkdex chains [--json]` only. No
 schema change and no TUI tab.
 
 ## Alternatives considered
@@ -32,7 +32,7 @@ schema change and no TUI tab.
 - Listing every link that participates in a chain instead of only the starting
   links. Rejected as the default because the request is links that point at
   links; downstream symlinks are still shown inside each chain.
-- Merging the report into `lndb list --chains`. Rejected because `list` is a
+- Merging the report into `linkdex list --chains`. Rejected because `list` is a
   flat, paged row listing with `--broken` and `--absolute`, while chains is a
   derived multi-line report with a summary and JSON. A mode flag would give
   `--absolute`, `--broken` and `--json` different meanings depending on

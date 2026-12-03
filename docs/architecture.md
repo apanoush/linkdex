@@ -7,14 +7,14 @@ module has a single responsibility, and terminal I/O stays in the binary.
 src/main.rs     CLI entry point: parses args, dispatches to Cli, prints errors
 src/lib.rs      module declarations
 src/cli.rs      clap command definitions (sync/import/find/chains/list/stats/tui) and orchestration
-src/config.rs   loads ~/.config/lndb/config.toml, builds Paths + Skip matcher
+src/config.rs   loads ~/.config/linkdex/config.toml, builds Paths + Skip matcher
 src/chain.rs    chain analysis over stored rows (links that point to links)
 src/symlink.rs  the Symlink model: validates links, resolves targets, containment checks
 src/walker.rs   filesystem traversal, subroot validation, skip-pattern pruning
 src/database.rs rusqlite persistence: schema, import/upsert, pruning, queries
 src/stats.rs    aggregation over the database into one serializable Stats view model
 src/tui.rs      rendering + input for the dashboard (pure draw, no terminal I/O)
-src/tui_run.rs  terminal lifecycle + event loop for `lndb tui` (binary-only)
+src/tui_run.rs  terminal lifecycle + event loop for `linkdex tui` (binary-only)
 ```
 
 `cli.rs` defines the `Tui` subcommand but leaves it unreachable
@@ -65,7 +65,7 @@ The `chain` module answers "which symlinks point at another symlink?" from the
 database alone. A row participates when its normalized `target` equals another
 row's `path`; `collect` follows those edges with a visited set, so cycles
 terminate, and reports each starting link, its downstream symlinks and its
-terminal path (`src/chain.rs` lines 49-97). The `lndb chains` command renders
+terminal path (`src/chain.rs` lines 49-97). The `linkdex chains` command renders
 the report (`src/cli.rs` lines 242-252).
 
 Because the analysis reads only stored rows, it cannot follow a target that was

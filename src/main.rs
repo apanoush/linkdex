@@ -1,6 +1,6 @@
 use clap::Parser;
 
-use symlink_database::cli::{Cli, Commands};
+use linkdex::cli::{Cli, Commands};
 
 mod tui_run;
 

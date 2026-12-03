@@ -51,7 +51,7 @@ pub fn resolve_target(target: &Path, root: &Path) -> Result<PathBuf, std::io::Er
 
 #[derive(Parser)]
 #[command(
-    name = "lndb",
+    name = "linkdex",
     version,
     about = "Store and analyze symlinks found under a root"
 )]
@@ -89,7 +89,7 @@ pub enum Commands {
     },
     /// List all symlink paths in the database (paged with less)
     ///
-    /// For symlinks that point to other symlinks, use `lndb chains`.
+    /// For symlinks that point to other symlinks, use `linkdex chains`.
     List {
         /// Only show broken symlinks
         #[arg(long)]
@@ -98,7 +98,7 @@ pub enum Commands {
         #[arg(long)]
         absolute: bool,
     },
-    /// Print database statistics (a non-interactive twin of `lndb tui`)
+    /// Print database statistics (a non-interactive twin of `linkdex tui`)
     Stats {
         /// Emit JSON instead of a text report
         #[arg(long)]
@@ -302,7 +302,7 @@ impl Cli {
     }
 }
 
-/// Print the non-interactive text report for `lndb chains`.
+/// Print the non-interactive text report for `linkdex chains`.
 fn print_chains_text(report: &ChainReport) {
     if report.links.is_empty() {
         println!("no symlinks point to another symlink");
@@ -338,7 +338,7 @@ fn format_chain(link: &ChainLink) -> String {
     line
 }
 
-/// Print the non-interactive text report for `lndb stats`.
+/// Print the non-interactive text report for `linkdex stats`.
 fn print_stats_text(stats: &Stats, paths: &crate::config::Paths, limit: usize) {
     let totals = &stats.totals;
     println!("root: {}", paths.root.display());
@@ -428,7 +428,7 @@ mod tests {
 
     #[test]
     fn parses_chains_json() {
-        let cli = Cli::try_parse_from(["lndb", "chains", "--json"]).unwrap();
+        let cli = Cli::try_parse_from(["linkdex", "chains", "--json"]).unwrap();
         assert!(matches!(cli.command, Commands::Chains { json: true }));
     }
 

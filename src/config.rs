@@ -62,7 +62,7 @@ pub struct Skip {
 
 impl Config {
     pub fn from_config_file() -> Result<Self, ConfigError> {
-        let proj_dirs = ProjectDirs::from("net", "apanoush", "lndb")
+        let proj_dirs = ProjectDirs::from("net", "apanoush", "linkdex")
             .ok_or(ConfigError::ProjectDirsError)?
             .config_dir()
             .join("config.toml");

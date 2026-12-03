@@ -60,7 +60,7 @@
 
     <Product
         Id='*'
-        Name='symlink_database'
+        Name='linkdex'
         UpgradeCode='314AE640-9DC3-4566-B845-AA19E4FA5217'
         Manufacturer='aa-p'
         Language='1033'
@@ -82,11 +82,11 @@
             DowngradeErrorMessage='A newer version of [ProductName] is already installed. Setup will now exit.'/>
 
         <Media Id='1' Cabinet='media1.cab' EmbedCab='yes' DiskPrompt='CD-ROM #1'/>
-        <Property Id='DiskPrompt' Value='symlink_database Installation'/>
+        <Property Id='DiskPrompt' Value='linkdex Installation'/>
 
         <Directory Id='TARGETDIR' Name='SourceDir'>
             <Directory Id='$(var.PlatformProgramFilesFolder)' Name='PFiles'>
-                <Directory Id='APPLICATIONFOLDER' Name='symlink_database'>
+                <Directory Id='APPLICATIONFOLDER' Name='linkdex'>
                     
                     <!--
                       Enabling the license sidecar file in the installer is a four step process:
@@ -122,9 +122,9 @@
                         <Component Id='binary0' Guid='*'>
                             <File
                                 Id='exe0'
-                                Name='lndb.exe'
+                                Name='linkdex.exe'
                                 DiskId='1'
-                                Source='$(var.CargoTargetBinDir)\lndb.exe'
+                                Source='$(var.CargoTargetBinDir)\linkdex.exe'
                                 KeyPath='yes'/>
                         </Component>
                     </Directory>
@@ -172,7 +172,7 @@
         <!--<Icon Id='ProductICO' SourceFile='wix\Product.ico'/>-->
         <!--<Property Id='ARPPRODUCTICON' Value='ProductICO' />-->
 
-        <Property Id='ARPHELPLINK' Value='https://github.com/apanoush/lndb'/>
+        <Property Id='ARPHELPLINK' Value='https://github.com/apanoush/linkdex'/>
         
         <UI>
             <UIRef Id='WixUI_FeatureTree'/>

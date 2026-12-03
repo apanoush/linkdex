@@ -3,9 +3,9 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use symlink_database::chain;
-use symlink_database::database::Database;
-use symlink_database::walker::Walker;
+use linkdex::chain;
+use linkdex::database::Database;
+use linkdex::walker::Walker;
 
 static DIR_COUNTER: AtomicUsize = AtomicUsize::new(0);
 

@@ -1,8 +1,8 @@
 [package]
-name = "symlink_database"
+name = "linkdex"
 version = "0.1.1"
 edition = "2024"
-repository = "https://github.com/apanoush/lndb"
+repository = "https://github.com/apanoush/linkdex"
 authors = ["aa-p"]
 
 [package.metadata.wix]
@@ -28,7 +28,7 @@ toml = "1.1.4"
 walkdir = "2.5.0"
 
 [[bin]]
-name = "lndb"
+name = "linkdex"
 path = "src/main.rs"
 
 # The profile that 'dist' will build with

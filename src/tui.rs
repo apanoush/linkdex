@@ -415,7 +415,7 @@ fn draw_header(frame: &mut Frame, app: &App, area: Rect) {
         ]),
     ];
     frame.render_widget(
-        Paragraph::new(lines).block(Block::bordered().title(" lndb ")),
+        Paragraph::new(lines).block(Block::bordered().title(" linkdex ")),
         area,
     );
 }
@@ -908,7 +908,7 @@ mod tests {
     fn overview_shows_totals_and_header() {
         let app = App::new(sample_stats(), "/root".into(), "/db".into());
         let text = render(&app);
-        assert!(text.contains("lndb"));
+        assert!(text.contains("linkdex"));
         assert!(text.contains("symlinks"));
         assert!(text.contains("Overview"));
         assert!(text.contains("a"));

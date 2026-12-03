@@ -1,4 +1,4 @@
-//! Terminal lifecycle and event loop for `lndb tui`.
+//! Terminal lifecycle and event loop for `linkdex tui`.
 //!
 //! This module is compiled into the binary only (declared from `main.rs`), so
 //! the library never performs terminal I/O. `tui::draw` and `tui::handle_key`
@@ -16,15 +16,15 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use ratatui::crossterm::execute;
 use ratatui::crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
 
-use symlink_database::config::Config;
-use symlink_database::database::Database;
-use symlink_database::stats;
-use symlink_database::tui::{self, Action, App};
+use linkdex::config::Config;
+use linkdex::database::Database;
+use linkdex::stats;
+use linkdex::tui::{self, Action, App};
 
 /// Open the interactive dashboard. Requires an interactive stdout.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if !io::stdout().is_terminal() {
-        return Err("lndb tui requires an interactive terminal (stdout is not a TTY)".into());
+        return Err("linkdex tui requires an interactive terminal (stdout is not a TTY)".into());
     }
 
     let config = Config::from_config_file()?;

@@ -1,8 +1,8 @@
 # Configuration
 
-`lndb` reads one TOML file at startup for every command. On Linux it lives at
-`~/.config/lndb/config.toml`, derived from
-`directories::ProjectDirs::from("net", "apanoush", "lndb")`
+`linkdex` reads one TOML file at startup for every command. On Linux it lives at
+`~/.config/linkdex/config.toml`, derived from
+`directories::ProjectDirs::from("net", "apanoush", "linkdex")`
 (`src/config.rs` lines 65-68); the `directories` crate also honors `XDG_CONFIG_HOME`.
 The file is required: a missing file aborts with `ConfigFileNotFound`
 (`src/config.rs` lines 70-74).
@@ -21,7 +21,7 @@ Unknown keys are ignored by the deserializer.
 
 Both path values pass through `shellexpand::env`, so `$VAR` and `${VAR}` are
 expanded (`src/config.rs` lines 90-91). Tilde is not expanded in config files:
-`~` is only expanded for `lndb find` targets (`src/cli.rs` lines 222-224). An
+`~` is only expanded for `linkdex find` targets (`src/cli.rs` lines 222-224). An
 undefined variable is an error (`ConfigError::EnvVariableError`). Relative
 paths are used as written, so prefer absolute paths in the config file.
 
@@ -52,10 +52,10 @@ The gitignore semantics are covered by unit tests in `src/config.rs` lines 134-1
 ```toml
 [paths]
 root = "$HOME/data"
-database = "$HOME/.local/share/lndb/symlinks.db"
+database = "$HOME/.local/share/linkdex/symlinks.db"
 
 [skip]
 patterns = [".venv", "target", "node_modules", "*.iso"]
 ```
 
-Run `lndb sync` after editing the file; every command re-reads it on startup.
+Run `linkdex sync` after editing the file; every command re-reads it on startup.
