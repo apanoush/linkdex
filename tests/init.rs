@@ -26,6 +26,7 @@ impl TestDir {
         Command::new(env!("CARGO_BIN_EXE_linkdex"))
             .args(args)
             .env("XDG_CONFIG_HOME", self.path.join("xdg"))
+            .env("XDG_DATA_HOME", self.path.join("data"))
             .env("HOME", self.path.join("home"))
             .output()
             .unwrap()
@@ -46,6 +47,20 @@ fn assert_success(out: &Output) {
     );
 }
 
+fn read_paths(d: &TestDir) -> (PathBuf, PathBuf) {
+    let text = fs::read_to_string(d.config_path()).unwrap();
+    let value: toml::Value = toml::from_str(&text).unwrap();
+    let paths = value["paths"].as_table().unwrap();
+    let root = PathBuf::from(paths["root"].as_str().unwrap());
+    let database = PathBuf::from(paths["database"].as_str().unwrap());
+    assert!(root.is_absolute(), "root should be absolute: {root:?}");
+    assert!(
+        database.is_absolute(),
+        "database should be absolute: {database:?}"
+    );
+    (root, database)
+}
+
 #[test]
 fn init_writes_parseable_starter_config() {
     let d = TestDir::new();
@@ -62,11 +77,12 @@ fn init_writes_parseable_starter_config() {
 
     let text = fs::read_to_string(&config_path).unwrap();
     let value: toml::Value = toml::from_str(&text).unwrap();
-    let paths = value["paths"].as_table().unwrap();
-    assert!(!paths["root"].as_str().unwrap().trim().is_empty());
-    assert!(!paths["database"].as_str().unwrap().trim().is_empty());
     let patterns = value["skip"]["patterns"].as_array().unwrap();
     assert!(!patterns.is_empty());
+
+    let (root, database) = read_paths(&d);
+    assert_eq!(root.file_name().unwrap(), "data");
+    assert_eq!(database.file_name().unwrap(), "symlinks.db");
 }
 
 #[test]
@@ -88,14 +104,14 @@ fn init_refuses_to_overwrite_existing_config() {
 #[test]
 fn init_then_sync_uses_generated_config() {
     let d = TestDir::new();
-    fs::create_dir_all(d.path.join("home").join("data")).unwrap();
 
     assert_success(&d.run(&["init"]));
+    let (root, database) = read_paths(&d);
+    fs::create_dir_all(&root).unwrap();
+
     let out = d.run(&["sync"]);
     assert_success(&out);
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("Imported ") && stdout.contains("symlinks"));
-
-    let db = d.path.join("home/.local/share/linkdex/symlinks.db");
-    assert!(db.is_file());
+    assert!(database.is_file());
 }

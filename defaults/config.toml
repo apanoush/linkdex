@@ -1,10 +1,11 @@
 # linkdex configuration. See https://github.com/apanoush/linkdex/blob/main/docs/config.md
+#
+# Paths are required. `linkdex init` fills these in for your platform; to
+# override them, set absolute paths. Example:
+# root = "/path/to/scan"
+# database = "/path/to/symlinks.db"
 
 [paths]
-# Directory to scan for symlinks. Create it, or change it to an existing directory.
-root = "$HOME/data"
-# SQLite database storing indexed symlinks (created if absent).
-database = "$HOME/.local/share/linkdex/symlinks.db"
 
 [skip]
 # Gitignore-style patterns to skip while scanning.

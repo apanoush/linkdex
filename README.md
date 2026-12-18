@@ -13,7 +13,7 @@ The filesystem is authoritative: the database is only for analytics and can be r
 - **Link lookup**: find every symlink pointing to a given target, including broken links, and print relative or absolute paths.
 - **Chain and cycle detection**: follow symlinks whose target is another symlink and flag chains that end at a missing target or revisit a node.
 - **Analytics and dashboard**: inspect totals, broken coverage, most-linked files and folder groupings with `linkdex stats` or the interactive `linkdex tui`, with JSON output for scripting.
-- **Config bootstrap**: `linkdex init` writes a starter config file to the default config path and never overwrites an existing one.
+- **Config bootstrap**: `linkdex init` writes a starter config with platform-specific paths and never overwrites an existing one.
 
 ## Install
 
@@ -33,18 +33,18 @@ Both produce the `linkdex` binary (Cargo package name `linkdex`). Building requi
 
 ## Configuration
 
-Configuration lives at `~/.config/linkdex/config.toml` (the XDG config dir for the `net/apanoush/linkdex` project) and is required by every command except `linkdex init`. Run `linkdex init` to write a starter config from the built-in template (it refuses to overwrite an existing file), or create the file yourself:
+Configuration lives in the platform config directory for the `net/apanoush/linkdex` project (on Linux, `~/.config/linkdex/config.toml`) and is required by every command except `linkdex init`. Run `linkdex init` to write a starter config from the built-in template, filling the required paths with platform-specific absolute paths (it refuses to overwrite an existing file), or create the file yourself:
 
 ```toml
 [paths]
-root = "$HOME/data"                                   # root to scan
-database = "$HOME/.local/share/linkdex/symlinks.db"   # sqlite file to use
+root = "/path/to/scan"                                # root to scan
+database = "/path/to/symlinks.db"                     # sqlite file to use
 
 [skip]                                                # optional
 patterns = [".venv", "target", "node_modules"]        # gitignore-style patterns
 ```
 
-`$VAR` expressions are expanded in both paths. `~` is not expanded in config files (it is expanded in `linkdex find` targets). These are the same values `linkdex init` writes. See [docs/config.md](https://github.com/apanoush/linkdex/blob/main/docs/config.md) for all keys, defaults and skip-pattern semantics.
+Both path keys are required. `$VAR` expressions are expanded in both paths; `~` is not expanded in config files (it is expanded in `linkdex find` targets). `linkdex init` sets `root` to the user's home directory plus `data` and `database` to the platform data directory plus `symlinks.db` (on Linux, `~/.local/share/linkdex/symlinks.db`). See [docs/config.md](https://github.com/apanoush/linkdex/blob/main/docs/config.md) for all keys, defaults and skip-pattern semantics.
 
 ## Usage
 
@@ -52,7 +52,7 @@ patterns = [".venv", "target", "node_modules"]        # gitignore-style patterns
 linkdex init
 ```
 
-Writes a starter config to `~/.config/linkdex/config.toml`, creating parent directories and refusing to overwrite an existing file. The template sets `paths.root = "$HOME/data"` and `paths.database = "$HOME/.local/share/linkdex/symlinks.db"` with common skip patterns; edit them as needed, then run `linkdex sync`.
+Writes a starter config to the platform config path (`~/.config/linkdex/config.toml` on Linux), creating parent directories and refusing to overwrite an existing file. `init` fills the required `paths.root` (home directory plus `data`) and `paths.database` (platform data directory plus `symlinks.db`) with absolute paths and adds common skip patterns; edit them as needed, then run `linkdex sync`.
 
 ```
 linkdex sync [--subroot <PATH>]

@@ -1,4 +1,4 @@
-use directories::ProjectDirs;
+use directories::{ProjectDirs, UserDirs};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use serde::Deserialize;
 use shellexpand;
@@ -18,6 +18,8 @@ pub enum ConfigError {
     FileNotFound(String),
     #[error("Config file already exists: {0}")]
     ConfigAlreadyExists(String),
+    #[error("Home directory not found")]
+    HomeDirNotFound,
     #[error("ProjectDirs error")]
     ProjectDirsError,
     #[error("IOError: {0}")]
@@ -95,6 +97,41 @@ pub fn config_file_path() -> Result<PathBuf, ConfigError> {
         .join("config.toml"))
 }
 
+/// Escape a value for a TOML basic string.
+fn escape_toml_string(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            ch if ch.is_control() => escaped.push_str(&format!("\\u{:04X}", ch as u32)),
+            ch => escaped.push(ch),
+        }
+    }
+    escaped
+}
+
+/// Render the embedded starter config with platform-specific default paths.
+pub fn render_default_config(root: &Path, database: &Path) -> String {
+    let root = escape_toml_string(&root.to_string_lossy());
+    let database = escape_toml_string(&database.to_string_lossy());
+    let paths = format!("[paths]\nroot = \"{root}\"\ndatabase = \"{database}\"");
+    DEFAULT_CONFIG.replacen("[paths]", &paths, 1)
+}
+
+fn default_paths() -> Result<(PathBuf, PathBuf), ConfigError> {
+    let home = UserDirs::new().ok_or(ConfigError::HomeDirNotFound)?;
+    let root = home.home_dir().join("data");
+    let database = ProjectDirs::from("net", "apanoush", "linkdex")
+        .ok_or(ConfigError::ProjectDirsError)?
+        .data_local_dir()
+        .join("symlinks.db");
+    Ok((root, database))
+}
+
 /// Write the embedded starter config, refusing to overwrite an existing file.
 pub fn init_config() -> Result<PathBuf, ConfigError> {
     let path = config_file_path()?;
@@ -103,10 +140,12 @@ pub fn init_config() -> Result<PathBuf, ConfigError> {
             path.to_string_lossy().to_string(),
         ));
     }
+    let (root, database) = default_paths()?;
+    let config = render_default_config(&root, &database);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    fs::write(&path, DEFAULT_CONFIG)?;
+    fs::write(&path, config)?;
     Ok(path)
 }
 
@@ -157,26 +196,44 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn embedded_default_config_parses_and_validates() {
-        let tc: TOMLConfig = toml::from_str(DEFAULT_CONFIG).unwrap();
-        assert!(!tc.paths.root.trim().is_empty());
-        assert!(!tc.paths.database.trim().is_empty());
-
-        let expanded_root = shellexpand::env_with_context_no_errors(&tc.paths.root, |var| {
-            (var == "HOME").then(|| "/home/test".to_string())
-        });
-        assert_eq!(expanded_root, "/home/test/data");
-
-        let expanded_db = shellexpand::env_with_context_no_errors(&tc.paths.database, |var| {
-            (var == "HOME").then(|| "/home/test".to_string())
-        });
-        assert_eq!(expanded_db, "/home/test/.local/share/linkdex/symlinks.db");
+    fn embedded_default_config_renders_and_validates() {
+        let rendered = render_default_config(
+            Path::new("/home/test/data"),
+            Path::new("/home/test/.local/share/linkdex/symlinks.db"),
+        );
+        let tc: TOMLConfig = toml::from_str(&rendered).unwrap();
+        assert_eq!(tc.paths.root, "/home/test/data");
+        assert_eq!(
+            tc.paths.database,
+            "/home/test/.local/share/linkdex/symlinks.db"
+        );
 
         let skip = Skip::from_config(tc.skip, Path::new("/tmp")).unwrap();
         assert!(!skip.is_empty());
         for rel in [".venv", "project/target", "node_modules"] {
             assert!(skip.matches(Path::new(rel), true), "{rel} should match");
         }
+    }
+
+    #[test]
+    fn rendered_default_config_escapes_windows_paths() {
+        let rendered = render_default_config(
+            Path::new(r"C:\Users\Alice\data"),
+            Path::new(r"C:\Users\Alice\AppData\Local\apanoush\linkdex\data\symlinks.db"),
+        );
+        assert!(rendered.contains(r#"root = "C:\\Users\\Alice\\data""#));
+
+        let tc: TOMLConfig = toml::from_str(&rendered).unwrap();
+        assert_eq!(tc.paths.root, r"C:\Users\Alice\data");
+        assert_eq!(
+            tc.paths.database,
+            r"C:\Users\Alice\AppData\Local\apanoush\linkdex\data\symlinks.db"
+        );
+    }
+
+    #[test]
+    fn escape_toml_string_handles_special_characters() {
+        assert_eq!(escape_toml_string("C:\\a\"b\nc\td"), "C:\\\\a\\\"b\\nc\\td");
     }
 
     #[test]

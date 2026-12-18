@@ -22,9 +22,11 @@ defaults/config.toml  starter config embedded by config.rs for `linkdex init`
 (`src/cli.rs` lines 118-119, `src/cli.rs:154`); `main.rs` intercepts it and calls
 `tui_run` (`src/main.rs` lines 12-15), so the library never opens a terminal.
 
-`linkdex init` writes the embedded `defaults/config.toml` through
-`config::init_config` (`src/config.rs` lines 98-111) and refuses to overwrite an
-existing file.
+`linkdex init` renders the embedded `defaults/config.toml` with platform-specific
+`[paths]` through `config::init_config` (`src/config.rs` lines 117-150):
+`UserDirs` supplies the home data root, `ProjectDirs::data_local_dir()` supplies
+the database path, and `render_default_config` escapes both as TOML strings. It
+refuses to overwrite an existing file.
 
 ## Data flow for `sync`
 
