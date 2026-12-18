@@ -840,7 +840,7 @@ fn centered_rect(percent_x: u16, percent_y: u16, area: Rect) -> Rect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::stats::{FolderStat, LinkStat, TargetStat, Totals};
+    use crate::stats::{FolderStat, LinkStat, LinksBucket, TargetStat, Totals};
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
 
@@ -911,8 +911,9 @@ mod tests {
         assert!(text.contains("linkdex"));
         assert!(text.contains("symlinks"));
         assert!(text.contains("Overview"));
-        assert!(text.contains("a"));
-        assert!(text.contains("b"));
+        assert!(text.contains("Total symlinks"));
+        assert!(text.contains("33.3% broken (1 of 3)"));
+        assert!(text.contains("depth-2 folders by symlinks"));
     }
 
     #[test]
@@ -1090,8 +1091,15 @@ mod tests {
         type_str(&mut app, "(");
         handle_key(&mut app, KeyEvent::from(KeyCode::Enter));
         assert_eq!(app.mode, Mode::Filter);
-        assert!(app.filter_error.is_some());
+        assert!(
+            app.filter_error
+                .as_ref()
+                .unwrap()
+                .contains("unclosed group")
+        );
         assert!(app.filter.is_none());
+        let text = render(&app);
+        assert!(text.contains("Enter apply"));
     }
 
     #[test]
@@ -1129,5 +1137,120 @@ mod tests {
         assert!(text.contains("matches"));
         // The list is not filtered until Enter.
         assert!(text.contains("docs/x"));
+    }
+
+    #[test]
+    fn distribution_newest_and_target_dirs_tabs_render_rows() {
+        let mut app = App::new(sample_stats(), "/root".into(), "/db".into());
+        app.stats.links_per_target = vec![
+            LinksBucket {
+                links: 1,
+                targets: 2,
+            },
+            LinksBucket {
+                links: 2,
+                targets: 1,
+            },
+        ];
+
+        app.tab = Tab::Distribution;
+        let text = render(&app);
+        assert!(text.contains("targets per link count"));
+        assert!(text.contains("1 link(s)"));
+        assert!(text.contains("[1-2 of 2]"));
+
+        app.tab = Tab::Newest;
+        app.stats.newest.push(LinkStat {
+            path: "z/link".into(),
+            target: "missing".into(),
+            broken: true,
+            added_at: 0,
+        });
+        let text = render(&app);
+        assert!(text.contains("newest imports"));
+        assert!(text.contains("2023-11-14 22:13"));
+        assert!(text.contains("z/link"));
+        assert!(text.contains("broken"));
+
+        app.tab = Tab::TargetDirs;
+        let text = render(&app);
+        assert!(text.contains("target dirs by links"));
+        assert!(text.contains("docs"));
+    }
+
+    #[test]
+    fn empty_stats_renders_empty_state_on_every_tab() {
+        let mut app = App::new(Stats::default(), "/root".into(), "/db".into());
+        assert!(render(&app).contains("Total symlinks"));
+
+        for tab in Tab::ALL {
+            app.tab = tab;
+            let text = render(&app);
+            assert!(
+                text.contains("(empty)"),
+                "{tab:?} should show an empty state"
+            );
+        }
+    }
+
+    #[test]
+    fn help_overlay_renders_and_q_quits() {
+        let mut app = App::new(sample_stats(), "/root".into(), "/db".into());
+        app.show_help = true;
+
+        let text = render(&app);
+        assert!(text.contains("help"));
+        assert!(text.contains("Navigation"));
+        assert!(text.contains("Views"));
+
+        handle_key(&mut app, KeyEvent::from(KeyCode::Char('q')));
+        assert!(app.should_quit);
+    }
+
+    #[test]
+    fn filter_live_match_count_covers_folders_and_target_dirs() {
+        for (tab, expected) in [
+            (Tab::Folders, "(1 matches)"),
+            (Tab::TargetDirs, "(0 matches)"),
+        ] {
+            let mut app = App::new(sample_stats(), "/root".into(), "/db".into());
+            app.tab = tab;
+            handle_key(&mut app, KeyEvent::from(KeyCode::Char('/')));
+            type_str(&mut app, "a");
+
+            let text = render(&app);
+            assert!(text.contains(expected), "{tab:?} footer missing {expected}");
+        }
+    }
+
+    #[test]
+    fn home_end_and_g_g_keys_jump_scroll() {
+        let mut app = App::new(sample_stats(), "/root".into(), "/db".into());
+        app.stats.target_dirs.push(FolderStat {
+            folder: "other".into(),
+            links: 1,
+        });
+        app.tab = Tab::TargetDirs;
+
+        handle_key(&mut app, KeyEvent::from(KeyCode::End));
+        assert_eq!(app.scroll, 1);
+        handle_key(&mut app, KeyEvent::from(KeyCode::Char('g')));
+        assert_eq!(app.scroll, 0);
+        handle_key(&mut app, KeyEvent::from(KeyCode::Char('G')));
+        assert_eq!(app.scroll, 1);
+        handle_key(&mut app, KeyEvent::from(KeyCode::Home));
+        assert_eq!(app.scroll, 0);
+    }
+
+    #[test]
+    fn filter_mode_ignores_navigation_keys() {
+        let mut app = App::new(sample_stats(), "/root".into(), "/db".into());
+        app.tab = Tab::Files;
+        handle_key(&mut app, KeyEvent::from(KeyCode::Char('/')));
+
+        let action = handle_key(&mut app, KeyEvent::from(KeyCode::Up));
+        assert_eq!(action, Action::None);
+        assert_eq!(app.mode, Mode::Filter);
+        assert_eq!(app.filter_input, "");
     }
 }

@@ -1,7 +1,10 @@
 use std::fs;
-use std::path::PathBuf;
+use std::os::unix::fs::symlink;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+use linkdex::database::Database;
 
 static DIR_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -108,10 +111,20 @@ fn init_then_sync_uses_generated_config() {
     assert_success(&d.run(&["init"]));
     let (root, database) = read_paths(&d);
     fs::create_dir_all(&root).unwrap();
+    let target = root.join("target.txt");
+    fs::write(&target, "").unwrap();
+    symlink(&target, root.join("link")).unwrap();
 
     let out = d.run(&["sync"]);
     assert_success(&out);
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("Imported ") && stdout.contains("symlinks"));
     assert!(database.is_file());
+
+    let db = Database::new(&database).unwrap();
+    assert_eq!(db.count().unwrap(), 1);
+    let rec = db.find_by_path(Path::new("link")).unwrap().unwrap();
+    assert_eq!(rec.path, PathBuf::from("link"));
+    assert_eq!(rec.target, PathBuf::from("target.txt"));
+    assert!(!rec.broken);
 }

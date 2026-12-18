@@ -16,7 +16,7 @@ aborts with `ConfigFileNotFound` (`src/config.rs` lines 74-78).
 | Key | Required | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `paths.root` | yes | string | none | Root directory to scan. Must exist and be a directory for `sync` (`src/walker.rs` lines 34-36). |
-| `paths.database` | yes | string | none | SQLite file used for analytics. Created by SQLite when absent (`src/database.rs` lines 47-60). |
+| `paths.database` | yes | string | none | SQLite file used for analytics. Created by SQLite when absent (`src/database.rs` lines 47-54). |
 | `skip.patterns` | no | array of strings | `[]` | Gitignore-style patterns excluded from the scan (`src/config.rs` lines 165-179). |
 
 Unknown keys are ignored by the deserializer. Both path keys stay required;
@@ -54,7 +54,8 @@ database by that sync (`src/database.rs` lines 168-198).
 An absent `[skip]` section or an empty `patterns` list disables filtering
 (`src/config.rs` lines 166-168).
 
-The gitignore semantics are covered by unit tests in `src/config.rs` lines 198-279.
+Basename matching, leading-slash anchoring and empty patterns are covered by unit
+tests in `src/config.rs` lines 198-280.
 
 ## Example
 

@@ -58,7 +58,7 @@ Writes a starter config to the platform config path (`~/.config/linkdex/config.t
 linkdex sync [--subroot <PATH>]
 ```
 
-Scans `root` (or the `--subroot` subtree, which must be inside `root`), imports every symlink into the database, and deletes database entries that no longer exist on the filesystem. When `--subroot` is given, only entries inside that subtree are candidates for deletion, so unrelated entries elsewhere are left untouched. Symlinks inside skipped directories are removed from the database on the next sync. A progress spinner shows the scan, then a bar shows the database writes.
+Scans `root` (or the `--subroot` subtree, which must be inside `root`), imports every symlink into the database, and deletes database entries that no longer exist on the filesystem. When `--subroot` is given, only entries inside that subtree are candidates for deletion, so unrelated entries elsewhere are left untouched. Symlinks inside skipped directories are removed from the database by a full sync. A progress spinner shows the scan, then a bar shows the database writes.
 
 ```
 linkdex import <PATH>
@@ -95,6 +95,10 @@ linkdex tui
 ```
 
 Opens an interactive dashboard over the same statistics view model, with seven views: Overview, Files, Folders, Target dirs, Broken, Distribution and Newest. It refuses to start when stdout is not a TTY. Keys: `q`/`Esc` quit, `Tab`/`h`/`l`/left/right switch views, `1`-`7` jump to a view, `j`/`k` scroll, `Home`/`End` or `g`/`G` jump to top/bottom, `[`/`]` change the folder grouping depth, `?` help, `r` reload from the database. On the Files, Folders and Target dirs views, `/` opens a case-insensitive regex filter (`Enter` applies, `Esc` cancels, an empty pattern clears it); the row counts and scrolling follow the filtered set.
+
+## Status
+
+Pre-1.0: the CLI, configuration format and JSON output may change between releases. See [CHANGELOG.md](https://github.com/apanoush/linkdex/blob/main/CHANGELOG.md) for released changes.
 
 ## Known limitations
 

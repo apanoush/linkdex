@@ -536,6 +536,16 @@ mod tests {
     }
 
     #[test]
+    fn resolve_target_relative_uses_current_dir_and_relativizes() {
+        let cwd = std::env::current_dir().unwrap();
+        let target = Path::new("docs/x.epub");
+        assert_eq!(
+            resolve_target(target, &cwd).unwrap(),
+            PathBuf::from("docs/x.epub")
+        );
+    }
+
+    #[test]
     fn relativize_handles_symlinked_root() {
         let dir = std::env::temp_dir().join(format!("lndb_relativize_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);

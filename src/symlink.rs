@@ -171,6 +171,7 @@ mod tests {
 
         let sl = Symlink::new(&root, link.clone()).unwrap();
         assert!(!sl.broken());
+        assert_eq!(sl.root(), root.as_path());
         assert_eq!(sl.path(), Path::new("link"));
         assert_eq!(sl.target(), Path::new("target"));
     }
@@ -186,6 +187,19 @@ mod tests {
         assert!(sl.broken());
         assert_eq!(sl.path(), Path::new("broken_link"));
         assert_eq!(sl.target(), Path::new("missing"));
+    }
+
+    #[test]
+    fn broken_symlink_with_missing_parent_keeps_target() {
+        let dir = TestDir::new();
+        let root = dir.path.clone();
+        let link = root.join("dangling_link");
+        symlink(Path::new("missing_dir/target.txt"), &link).unwrap();
+
+        let sl = Symlink::new(&root, link).unwrap();
+        assert!(sl.broken());
+        assert_eq!(sl.path(), Path::new("dangling_link"));
+        assert_eq!(sl.target(), Path::new("missing_dir/target.txt"));
     }
 
     #[test]

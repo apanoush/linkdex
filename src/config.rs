@@ -234,6 +234,7 @@ mod tests {
     #[test]
     fn escape_toml_string_handles_special_characters() {
         assert_eq!(escape_toml_string("C:\\a\"b\nc\td"), "C:\\\\a\\\"b\\nc\\td");
+        assert_eq!(escape_toml_string("a\rb\u{1}"), "a\\rb\\u0001");
     }
 
     #[test]
@@ -276,5 +277,35 @@ mod tests {
 
         assert!(skip.matches(Path::new("target"), true));
         assert!(!skip.matches(Path::new("a/target"), true));
+    }
+
+    #[test]
+    fn negated_pattern_keeps_whitelisted_path() {
+        let skip = Skip::from_config(
+            TOMLSkip {
+                patterns: vec!["*.tmp".into(), "!keep.tmp".into()],
+            },
+            Path::new("/tmp"),
+        )
+        .unwrap();
+
+        assert!(skip.matches(Path::new("scratch.tmp"), false));
+        assert!(skip.matches(Path::new("nested/scratch.tmp"), false));
+        assert!(!skip.matches(Path::new("keep.tmp"), false));
+        assert!(!skip.matches(Path::new("nested/keep.tmp"), false));
+    }
+
+    #[test]
+    fn double_star_matches_across_directories() {
+        let skip = Skip::from_config(
+            TOMLSkip {
+                patterns: vec!["cache/**".into()],
+            },
+            Path::new("/tmp"),
+        )
+        .unwrap();
+
+        assert!(skip.matches(Path::new("cache/a/b"), false));
+        assert!(!skip.matches(Path::new("cachex/a"), false));
     }
 }

@@ -286,4 +286,65 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn exposes_root_and_subroot() {
+        let dir = TestDir::new();
+        let root = dir.path.join("root");
+        let sub = root.join("sub");
+        fs::create_dir_all(&sub).unwrap();
+
+        let walker = Walker::new(root.clone(), Some(sub.clone())).unwrap();
+        assert_eq!(walker.root(), root);
+        assert_eq!(walker.subroot(), sub);
+    }
+
+    #[test]
+    fn subroot_must_be_a_directory() {
+        let dir = TestDir::new();
+        let root = dir.path.join("root");
+        fs::create_dir_all(&root).unwrap();
+        let file = root.join("file");
+        File::create(&file).unwrap();
+
+        let err = match Walker::new(root, Some(file.clone())) {
+            Ok(_) => panic!("expected subroot directory error"),
+            Err(err) => err,
+        };
+        assert!(matches!(err, WalkerError::RootIsNotADir(path) if path == file));
+    }
+
+    #[test]
+    fn search_callbacks_report_progress_and_errors() {
+        let dir = TestDir::new();
+        let root = dir.path.join("root");
+        let outside = dir.path.join("outside");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        let target = root.join("target.txt");
+        File::create(&target).unwrap();
+        symlink(&target, root.join("good_link")).unwrap();
+        let outside_target = outside.join("secret.txt");
+        File::create(&outside_target).unwrap();
+        symlink(&outside_target, root.join("escape")).unwrap();
+
+        let entries = AtomicUsize::new(0);
+        let errors = std::sync::Mutex::new(Vec::new());
+        let found = Walker::new(root, None)
+            .unwrap()
+            .search_symlinks_with(
+                || {
+                    entries.fetch_add(1, Ordering::Relaxed);
+                },
+                |message| errors.lock().unwrap().push(message.to_string()),
+            )
+            .unwrap();
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].path(), Path::new("good_link"));
+        assert_eq!(entries.load(Ordering::Relaxed), 4);
+        let messages = errors.lock().unwrap();
+        assert_eq!(messages.len(), 1);
+        assert!(messages[0].contains("outside root"));
+    }
 }

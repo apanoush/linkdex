@@ -351,6 +351,35 @@ mod tests {
     }
 
     #[test]
+    fn import_many_with_reports_each_symlink() {
+        let t = TestDb::new();
+        t.symlink("a", false);
+        t.symlink("b", false);
+        let root = t._dir.join("root");
+        let links = vec![
+            Symlink::new(&root, root.join("a")).unwrap(),
+            Symlink::new(&root, root.join("b")).unwrap(),
+        ];
+
+        let mut calls = 0;
+        let first =
+            t.db.import_many_with(&links, || {
+                calls += 1;
+            })
+            .unwrap();
+        assert_eq!(first.inserted, 2);
+        assert_eq!(calls, 2);
+
+        let second =
+            t.db.import_many_with(&links, || {
+                calls += 1;
+            })
+            .unwrap();
+        assert_eq!(second.unchanged, 2);
+        assert_eq!(calls, 4);
+    }
+
+    #[test]
     fn import_skips_unchanged_item() {
         let t = TestDb::new();
         let sl = t.symlink("a", false);
