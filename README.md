@@ -42,10 +42,10 @@ linkdex import <PATH>
 Adds a single symlink (given by path) to the database. The path must be a symlink and must resolve inside `root`.
 
 ```
-linkdex find <TARGET> [--absolute]
+linkdex find <TARGET> [--broken] [--absolute]
 ```
 
-Lists every symlink in the database whose target matches `TARGET`. The target can be given as an absolute path, an expanded `$VAR`/`~` expression, or relative to the current directory (e.g. `linkdex find '$VAR/notes/note.md'`). By default paths are printed relative to `root`; `--absolute` prints absolute paths. Broken symlinks are marked `(broken)`.
+Lists every symlink in the database whose target matches `TARGET`. The target can be given as an absolute path, an expanded `$VAR`/`~` expression, or relative to the current directory (e.g. `linkdex find '$VAR/notes/note.md'`). By default paths are printed relative to `root`; `--absolute` prints absolute paths. Broken symlinks are marked `(broken)`; `--broken` lists only broken symlinks and omits the marker.
 
 ```
 linkdex chains [--json]

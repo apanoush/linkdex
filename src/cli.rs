@@ -12,7 +12,7 @@ use thiserror::Error;
 
 use crate::chain::{self, ChainLink, ChainReport};
 use crate::config::Config;
-use crate::database::{Database, ImportResult};
+use crate::database::{Database, ImportResult, Record};
 use crate::stats::{self, Stats};
 use crate::symlink::{Symlink, SymlinkError, normalize};
 use crate::walker::{Walker, WalkerError};
@@ -77,6 +77,9 @@ pub enum Commands {
     Find {
         /// Target path that symlinks point to (absolute, $VAR/~, or relative to the current directory)
         target: PathBuf,
+        /// Only show broken symlinks (without the (broken) marker)
+        #[arg(long)]
+        broken: bool,
         /// Print absolute paths instead of relative ones
         #[arg(long)]
         absolute: bool,
@@ -137,7 +140,11 @@ impl Cli {
         match &self.command {
             Commands::Sync { subroot } => self.sync(subroot.clone()),
             Commands::Import { path } => self.import(path.clone()),
-            Commands::Find { target, absolute } => self.find(target.clone(), *absolute),
+            Commands::Find {
+                target,
+                broken,
+                absolute,
+            } => self.find(target.clone(), *broken, *absolute),
             Commands::Chains { json } => self.chains(*json),
             Commands::List { broken, absolute } => self.list(*broken, *absolute),
             Commands::Stats { json, limit, depth } => self.stats(*json, *limit, *depth),
@@ -213,7 +220,7 @@ impl Cli {
         Ok(())
     }
 
-    fn find(&self, target: PathBuf, absolute: bool) -> Result<(), CliError> {
+    fn find(&self, target: PathBuf, broken: bool, absolute: bool) -> Result<(), CliError> {
         let config = Config::from_config_file()?;
 
         let binding = target.to_string_lossy();
@@ -223,19 +230,24 @@ impl Cli {
         let target = resolve_target(&target, &config.paths.root)?;
 
         let database = Database::new(&config.paths.database)?;
-        let records = database.find_by_target(&target)?;
+        let records: Vec<Record> = database
+            .find_by_target(&target)?
+            .into_iter()
+            .filter(|rec| !broken || rec.broken)
+            .collect();
 
         if records.is_empty() {
-            println!("no symlinks found for target {}", target.display());
+            let qualifier = if broken { "broken " } else { "" };
+            println!(
+                "no {qualifier}symlinks found for target {}",
+                target.display()
+            );
         } else {
             for rec in records {
-                let path = if absolute {
-                    config.paths.root.join(&rec.path)
-                } else {
-                    rec.path
-                };
-                let broken = if rec.broken { " (broken)" } else { "" };
-                println!("{}{}", path.display(), broken);
+                println!(
+                    "{}",
+                    format_find_match(&rec, &config.paths.root, absolute, !broken)
+                );
             }
         }
         Ok(())
@@ -300,6 +312,21 @@ impl Cli {
         }
         Ok(())
     }
+}
+
+/// Render one `linkdex find` match, optionally appending the broken marker.
+fn format_find_match(rec: &Record, root: &Path, absolute: bool, mark_broken: bool) -> String {
+    let path = if absolute {
+        root.join(&rec.path)
+    } else {
+        rec.path.clone()
+    };
+    let marker = if mark_broken && rec.broken {
+        " (broken)"
+    } else {
+        ""
+    };
+    format!("{}{}", path.display(), marker)
 }
 
 /// Print the non-interactive text report for `linkdex chains`.
@@ -430,6 +457,35 @@ mod tests {
     fn parses_chains_json() {
         let cli = Cli::try_parse_from(["linkdex", "chains", "--json"]).unwrap();
         assert!(matches!(cli.command, Commands::Chains { json: true }));
+    }
+
+    #[test]
+    fn parses_find_broken() {
+        let cli = Cli::try_parse_from(["linkdex", "find", "target", "--broken"]).unwrap();
+        assert!(matches!(
+            cli.command,
+            Commands::Find {
+                target,
+                broken: true,
+                absolute: false,
+            } if target == Path::new("target")
+        ));
+    }
+
+    #[test]
+    fn find_match_marker_follows_filter() {
+        let root = Path::new("/data");
+        let rec = Record {
+            id: 1,
+            path: PathBuf::from("link"),
+            target: PathBuf::from("missing"),
+            broken: true,
+            added_at: 0,
+        };
+
+        assert_eq!(format_find_match(&rec, root, false, true), "link (broken)");
+        assert_eq!(format_find_match(&rec, root, false, false), "link");
+        assert_eq!(format_find_match(&rec, root, true, false), "/data/link");
     }
 
     #[test]
