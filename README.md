@@ -4,6 +4,16 @@ A small tool that indexes all symlinks found under a root directory into a SQLit
 
 The filesystem is authoritative: the database is only for analytics and can be rebuilt from the filesystem at any time. The tool never touches the filesystem (no creation, no deletion, no rewriting of links).
 
+## Features
+
+- **Read-only indexing**: scans a root directory and records every symlink in SQLite without creating, deleting or rewriting links.
+- **Rebuildable database**: the filesystem is the source of truth, so `linkdex sync` can rebuild the derived database at any time.
+- **Scoped sync**: sync the whole root or a single `--subroot` subtree, leaving entries outside it untouched.
+- **Skip rules**: exclude directories such as `.venv`, `target` or `node_modules` using gitignore-style patterns.
+- **Link lookup**: find every symlink pointing to a given target, including broken links, and print relative or absolute paths.
+- **Chain and cycle detection**: follow symlinks whose target is another symlink and flag chains that end at a missing target or revisit a node.
+- **Analytics and dashboard**: inspect totals, broken coverage, most-linked files and folder groupings with `linkdex stats` or the interactive `linkdex tui`, with JSON output for scripting.
+
 ## Install
 
 Install the published crate from crates.io:
@@ -22,7 +32,7 @@ Both produce the `linkdex` binary (Cargo package name `linkdex`). Building requi
 
 ## Configuration
 
-Configuration lives at `~/.config/linkdex/config.toml` (the XDG config dir for the `net/apanoush/linkdex` project) and is required by every command:
+Configuration lives at `~/.config/linkdex/config.toml` (the XDG config dir for the `net/apanoush/linkdex` project) and is required by every command. `linkdex` does not create or ship a default config file, so create this file yourself before running any command:
 
 ```toml
 [paths]
