@@ -201,7 +201,7 @@ impl Database {
     pub fn find_by_target(&self, target: &Path) -> Result<Vec<Record>, DatabaseError> {
         let mut stmt = self
             .conn
-            .prepare("SELECT id, path, target, broken, added_at FROM symlinks WHERE target = ?1")?;
+            .prepare("SELECT id, path, target, broken, added_at FROM symlinks WHERE target = ?1 ORDER BY path")?;
         let rows = stmt.query_map(params![target.to_string_lossy()], Self::record_from_row)?;
         rows.collect::<rusqlite::Result<Vec<_>>>()
             .map_err(DatabaseError::from)
@@ -419,6 +419,29 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn find_by_target_sorts_matches_by_path() {
+        let t = TestDb::new();
+        let root = t._dir.join("root");
+        fs::create_dir_all(&root).unwrap();
+        let target = root.join("shared_target");
+        File::create(&target).unwrap();
+        let zeta = root.join("zeta");
+        let alpha = root.join("alpha");
+        symlink(&target, &zeta).unwrap();
+        symlink(&target, &alpha).unwrap();
+        t.db.import(&Symlink::new(&root, zeta).unwrap()).unwrap();
+        t.db.import(&Symlink::new(&root, alpha).unwrap()).unwrap();
+
+        let paths: Vec<_> =
+            t.db.find_by_target(Path::new("shared_target"))
+                .unwrap()
+                .into_iter()
+                .map(|record| record.path)
+                .collect();
+        assert_eq!(paths, vec![PathBuf::from("alpha"), PathBuf::from("zeta")]);
     }
 
     #[test]

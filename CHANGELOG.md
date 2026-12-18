@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-18
+
+### Changed
+
+- Make the crate publication-ready: add crates.io metadata, declare the AGPL-3.0-only license, document `cargo install linkdex`, and refresh the dependency lockfile.
+
+### Fixed
+
+- `linkdex find` lists matches in path order so output no longer depends on scan completion order.
+
 ## [0.1.2] - 2026-12-18
 
 ### Added

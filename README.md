@@ -6,11 +6,19 @@ The filesystem is authoritative: the database is only for analytics and can be r
 
 ## Install
 
+Install the published crate from crates.io:
+
+```sh
+cargo install linkdex
+```
+
+Or build from a checkout:
+
 ```sh
 cargo build --release
 ```
 
-The build produces the `linkdex` binary (Cargo package name `linkdex`) in Cargo's release output directory. Building requires a Rust toolchain with edition 2024 support (Rust 1.85 or newer). `linkdex list` also needs `less` on `PATH`.
+Both produce the `linkdex` binary (Cargo package name `linkdex`). Building requires a Rust toolchain with edition 2024 support (Rust 1.85 or newer). `linkdex list` also needs `less` on `PATH`.
 
 ## Configuration
 
@@ -25,7 +33,7 @@ database = "$VAR/symlink_database/symlinks.db"        # sqlite file to use
 patterns = [".venv", "target", "node_modules"]        # gitignore-style patterns
 ```
 
-`$VAR` expressions are expanded in both paths. `~` is not expanded in config files (it is expanded in `linkdex find` targets). The `database` path is user-chosen; the example keeps the existing `symlink_database` directory name, which is independent of the `linkdex` binary name. See [docs/config.md](docs/config.md) for all keys, defaults and skip-pattern semantics.
+`$VAR` expressions are expanded in both paths. `~` is not expanded in config files (it is expanded in `linkdex find` targets). The `database` path is user-chosen; the example keeps the existing `symlink_database` directory name, which is independent of the `linkdex` binary name. See [docs/config.md](https://github.com/apanoush/linkdex/blob/main/docs/config.md) for all keys, defaults and skip-pattern semantics.
 
 ## Usage
 
@@ -91,4 +99,8 @@ Both `path` and `target` are stored relative to `root`, so entries stay readable
 
 ## Architecture
 
-The crate is a library (`src/lib.rs`) plus a thin binary (`src/main.rs`). Each module has a single responsibility, terminal I/O stays in the binary, and the filesystem remains the source of truth. See [docs/architecture.md](docs/architecture.md) for the module map, the `sync` data flow, the key invariants and the progress-reporting design.
+The crate is a library (`src/lib.rs`) plus a thin binary (`src/main.rs`). Each module has a single responsibility, terminal I/O stays in the binary, and the filesystem remains the source of truth. See [docs/architecture.md](https://github.com/apanoush/linkdex/blob/main/docs/architecture.md) for the module map, the `sync` data flow, the key invariants and the progress-reporting design.
+
+## License
+
+Licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only). See [LICENSE](https://github.com/apanoush/linkdex/blob/main/LICENSE).
