@@ -62,6 +62,8 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
+    /// Create a starter config file at the default config path
+    Init,
     /// Scan the filesystem root and synchronize the database with it
     Sync {
         /// Only walk this subfolder (must be inside root)
@@ -138,6 +140,7 @@ pub enum CliError {
 impl Cli {
     pub fn run(&self) -> Result<(), CliError> {
         match &self.command {
+            Commands::Init => self.init(),
             Commands::Sync { subroot } => self.sync(subroot.clone()),
             Commands::Import { path } => self.import(path.clone()),
             Commands::Find {
@@ -150,6 +153,13 @@ impl Cli {
             Commands::Stats { json, limit, depth } => self.stats(*json, *limit, *depth),
             Commands::Tui => unreachable!("`Tui` is dispatched by the binary entry point"),
         }
+    }
+
+    fn init(&self) -> Result<(), CliError> {
+        let path = crate::config::init_config()?;
+        println!("Created config at {}", path.display());
+        println!("Edit the paths, then run `linkdex sync`.");
+        Ok(())
     }
 
     fn sync(&self, subroot: Option<PathBuf>) -> Result<(), CliError> {
@@ -452,6 +462,12 @@ fn print_section(title: &str, total: usize, rows: impl Iterator<Item = String>) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_init() {
+        let cli = Cli::try_parse_from(["linkdex", "init"]).unwrap();
+        assert!(matches!(cli.command, Commands::Init));
+    }
 
     #[test]
     fn parses_chains_json() {

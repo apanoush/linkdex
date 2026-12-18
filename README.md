@@ -13,6 +13,7 @@ The filesystem is authoritative: the database is only for analytics and can be r
 - **Link lookup**: find every symlink pointing to a given target, including broken links, and print relative or absolute paths.
 - **Chain and cycle detection**: follow symlinks whose target is another symlink and flag chains that end at a missing target or revisit a node.
 - **Analytics and dashboard**: inspect totals, broken coverage, most-linked files and folder groupings with `linkdex stats` or the interactive `linkdex tui`, with JSON output for scripting.
+- **Config bootstrap**: `linkdex init` writes a starter config file to the default config path and never overwrites an existing one.
 
 ## Install
 
@@ -32,20 +33,26 @@ Both produce the `linkdex` binary (Cargo package name `linkdex`). Building requi
 
 ## Configuration
 
-Configuration lives at `~/.config/linkdex/config.toml` (the XDG config dir for the `net/apanoush/linkdex` project) and is required by every command. `linkdex` does not create or ship a default config file, so create this file yourself before running any command:
+Configuration lives at `~/.config/linkdex/config.toml` (the XDG config dir for the `net/apanoush/linkdex` project) and is required by every command except `linkdex init`. Run `linkdex init` to write a starter config from the built-in template (it refuses to overwrite an existing file), or create the file yourself:
 
 ```toml
 [paths]
 root = "$HOME/data"                                   # root to scan
-database = "$VAR/symlink_database/symlinks.db"        # sqlite file to use
+database = "$HOME/.local/share/linkdex/symlinks.db"   # sqlite file to use
 
 [skip]                                                # optional
 patterns = [".venv", "target", "node_modules"]        # gitignore-style patterns
 ```
 
-`$VAR` expressions are expanded in both paths. `~` is not expanded in config files (it is expanded in `linkdex find` targets). The `database` path is user-chosen; the example keeps the existing `symlink_database` directory name, which is independent of the `linkdex` binary name. See [docs/config.md](https://github.com/apanoush/linkdex/blob/main/docs/config.md) for all keys, defaults and skip-pattern semantics.
+`$VAR` expressions are expanded in both paths. `~` is not expanded in config files (it is expanded in `linkdex find` targets). These are the same values `linkdex init` writes. See [docs/config.md](https://github.com/apanoush/linkdex/blob/main/docs/config.md) for all keys, defaults and skip-pattern semantics.
 
 ## Usage
+
+```
+linkdex init
+```
+
+Writes a starter config to `~/.config/linkdex/config.toml`, creating parent directories and refusing to overwrite an existing file. The template sets `paths.root = "$HOME/data"` and `paths.database = "$HOME/.local/share/linkdex/symlinks.db"` with common skip patterns; edit them as needed, then run `linkdex sync`.
 
 ```
 linkdex sync [--subroot <PATH>]

@@ -7,12 +7,17 @@ use std::{env::VarError, fs, io, path::PathBuf};
 use thiserror::Error;
 use toml;
 
+/// Starter configuration written by `linkdex init`.
+pub const DEFAULT_CONFIG: &str = include_str!("../defaults/config.toml");
+
 #[derive(Error, Debug)]
 pub enum ConfigError {
     #[error("Directory not found: {0}")]
     DirectoryNotFound(String),
     #[error("File not found: {0}")]
     FileNotFound(String),
+    #[error("Config file already exists: {0}")]
+    ConfigAlreadyExists(String),
     #[error("ProjectDirs error")]
     ProjectDirsError,
     #[error("IOError: {0}")]
@@ -62,19 +67,16 @@ pub struct Skip {
 
 impl Config {
     pub fn from_config_file() -> Result<Self, ConfigError> {
-        let proj_dirs = ProjectDirs::from("net", "apanoush", "linkdex")
-            .ok_or(ConfigError::ProjectDirsError)?
-            .config_dir()
-            .join("config.toml");
+        let config_path = config_file_path()?;
 
-        if !proj_dirs.is_file() {
+        if !config_path.is_file() {
             return Err(ConfigError::ConfigFileNotFound(
-                proj_dirs.to_string_lossy().to_string(),
+                config_path.to_string_lossy().to_string(),
             ));
         }
 
         let tc: TOMLConfig = {
-            let conf_str = fs::read_to_string(proj_dirs)?;
+            let conf_str = fs::read_to_string(config_path)?;
             toml::from_str::<TOMLConfig>(&conf_str)?
         };
 
@@ -83,6 +85,29 @@ impl Config {
 
         Ok(Self { paths, skip })
     }
+}
+
+/// Path of the user's `config.toml` under the project's XDG config dir.
+pub fn config_file_path() -> Result<PathBuf, ConfigError> {
+    Ok(ProjectDirs::from("net", "apanoush", "linkdex")
+        .ok_or(ConfigError::ProjectDirsError)?
+        .config_dir()
+        .join("config.toml"))
+}
+
+/// Write the embedded starter config, refusing to overwrite an existing file.
+pub fn init_config() -> Result<PathBuf, ConfigError> {
+    let path = config_file_path()?;
+    if path.exists() {
+        return Err(ConfigError::ConfigAlreadyExists(
+            path.to_string_lossy().to_string(),
+        ));
+    }
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(&path, DEFAULT_CONFIG)?;
+    Ok(path)
 }
 
 impl Paths {
@@ -130,6 +155,29 @@ impl Skip {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn embedded_default_config_parses_and_validates() {
+        let tc: TOMLConfig = toml::from_str(DEFAULT_CONFIG).unwrap();
+        assert!(!tc.paths.root.trim().is_empty());
+        assert!(!tc.paths.database.trim().is_empty());
+
+        let expanded_root = shellexpand::env_with_context_no_errors(&tc.paths.root, |var| {
+            (var == "HOME").then(|| "/home/test".to_string())
+        });
+        assert_eq!(expanded_root, "/home/test/data");
+
+        let expanded_db = shellexpand::env_with_context_no_errors(&tc.paths.database, |var| {
+            (var == "HOME").then(|| "/home/test".to_string())
+        });
+        assert_eq!(expanded_db, "/home/test/.local/share/linkdex/symlinks.db");
+
+        let skip = Skip::from_config(tc.skip, Path::new("/tmp")).unwrap();
+        assert!(!skip.is_empty());
+        for rel in [".venv", "project/target", "node_modules"] {
+            assert!(skip.matches(Path::new(rel), true), "{rel} should match");
+        }
+    }
 
     #[test]
     fn empty_patterns_match_nothing() {

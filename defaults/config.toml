@@ -1,0 +1,11 @@
+# linkdex configuration. See https://github.com/apanoush/linkdex/blob/main/docs/config.md
+
+[paths]
+# Directory to scan for symlinks. Create it, or change it to an existing directory.
+root = "$HOME/data"
+# SQLite database storing indexed symlinks (created if absent).
+database = "$HOME/.local/share/linkdex/symlinks.db"
+
+[skip]
+# Gitignore-style patterns to skip while scanning.
+patterns = [".venv", "target", "node_modules"]

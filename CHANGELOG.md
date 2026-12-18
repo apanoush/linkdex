@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `linkdex init` to write a starter configuration from the embedded `defaults/config.toml` template without overwriting an existing file.
+
 ## [0.1.3] - 2026-12-18
 
 ### Changed
