@@ -1,6 +1,6 @@
 [package]
 name = "linkdex"
-version = "0.1.3"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Index symlinks under a root directory into a SQLite database for analytics."
